@@ -1,0 +1,6 @@
+id=wintaskmgr
+name=Task Manager (Windows style)
+version=v1.3
+versionCode=4
+author=Shahadat
+description=Windows style task manager with KernelSU WebUI

@@ -1,0 +1,157 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Task Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+:root{--bg:var(--background,#cfd1d2);--tx:var(--onSurface,#141516);--mu:var(--onSurfaceVariant,#5d6062);--acc:var(--primary,#1f8a5b);--base:var(--surfaceContainer,#eceeef);--rail:#202123;--shine:255,255,255;
+--glass:color-mix(in srgb,var(--base) 55%,transparent);--tile:color-mix(in srgb,var(--tx) 5%,transparent);--ln:color-mix(in srgb,var(--tx) 10%,transparent);
+--rim:inset 1px 1px 0 rgba(var(--shine),.75),inset -1px -1px 0 rgba(var(--shine),.3),inset 0 0 18px rgba(var(--shine),.18)}
+@media(prefers-color-scheme:dark){:root{--bg:var(--background,#111213);--tx:var(--onSurface,#f1f2f3);--mu:var(--onSurfaceVariant,#9fa3a7);--acc:var(--primary,#5bd6a0);--base:var(--surfaceContainer,#2b2d30);--rail:#08090a;
+--rim:inset 1px 1px 0 rgba(var(--shine),.18),inset -1px -1px 0 rgba(var(--shine),.07),inset 0 0 18px rgba(var(--shine),.04)}}
+html{background:var(--bg)}body{color:var(--tx);font:14px/1.4 system-ui,Roboto,sans-serif;letter-spacing:.005em;padding:calc(var(--window-inset-top,24px) + 14px) 14px calc(var(--window-inset-bottom,0px) + 170px);overflow-x:hidden}
+.sky{position:fixed;inset:0;height:100lvh;z-index:-1;background:radial-gradient(90% 55% at 0 0,rgba(var(--shine),.45),transparent),radial-gradient(80% 45% at 100% 25%,color-mix(in srgb,var(--acc) 30%,transparent),transparent),radial-gradient(100% 55% at 0 90%,color-mix(in srgb,var(--mu) 35%,transparent),transparent),var(--bg)}
+h1{font-size:32px;font-weight:500;letter-spacing:-.025em}#sub{color:var(--mu);margin-bottom:16px}small{display:block;color:var(--mu);font-size:11px}
+.card{border-radius:28px;padding:14px;margin-bottom:12px;background:linear-gradient(150deg,rgba(var(--shine),.16),transparent 50%),var(--glass);box-shadow:var(--rim),0 8px 22px rgba(0,0,0,.1)}
+.tile{border-radius:20px;padding:12px;background:var(--tile);box-shadow:var(--rim);font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.two .card{margin:0}
+.big{font-size:46px;font-weight:300;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+input{width:100%;padding:13px 16px;border:0;outline:0;border-radius:18px;background:var(--tile);box-shadow:var(--rim);color:inherit;font:inherit;margin-bottom:10px}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;padding:10px;border:0;border-radius:99px;background:var(--tile);color:var(--mu);font:inherit}.seg .on{background:var(--rail);color:#fff}.seg em{font-style:normal;opacity:.6}
+.row{display:grid;grid-template-columns:1fr 52px 88px;align-items:center;border-radius:14px}.row>*{padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.row>:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+#list .row{height:46px;border-bottom:1px solid var(--ln)}#list .row.sel{background:var(--glass);box-shadow:var(--rim)}.head{color:var(--mu);font-size:12px;padding:6px 0}
+h2{font-size:15px;font-weight:500;display:flex;justify-content:space-between}h2 span{color:var(--mu);font-variant-numeric:tabular-nums}
+canvas{width:100%;height:90px;display:block;margin:8px 0}.cores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-size:11px;color:var(--mu)}
+#other{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.app{display:grid;grid-template-columns:40px 1fr 48px;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--ln)}.app:last-child{border:0}.app img{width:40px;height:40px}.app div{min-width:0}.app b{font-weight:500}.app b,.app small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw{width:48px;height:28px;border:0;border-radius:99px;padding:3px;background:var(--ln);box-shadow:var(--rim)}.sw i{display:block;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:transform .2s}.sw.on{background:var(--acc)}.sw.on i{transform:translateX(20px)}
+.note{color:var(--mu);font-size:12px;margin:0 4px 10px}.empty{color:var(--mu);text-align:center;padding:20px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;padding:6px}dt{color:var(--mu)}dd{word-break:break-all;text-align:right}
+.dock{position:fixed;left:14px;right:14px;bottom:calc(var(--window-inset-bottom,0px) + 14px);max-width:460px;margin:auto;padding:7px;border-radius:28px;background:color-mix(in srgb,var(--rail) 96%,transparent);box-shadow:inset 1px 1px 0 #ffffff26,0 12px 28px #0005;z-index:5}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);position:relative}#ind{position:absolute;top:0;bottom:0;left:0;width:25%;border-radius:21px;background:#ffffff1c;box-shadow:inset 1px 1px 0 #ffffff30;transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
+.tabs button{position:relative;background:none;border:0;color:#8d9093;font:11px system-ui;padding:8px 0;display:grid;justify-items:center;gap:3px}.tabs button.on{color:#fff}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#act{position:fixed;left:14px;right:14px;max-width:460px;margin:auto;bottom:calc(var(--window-inset-bottom,0px) + 92px);display:flex;gap:8px;align-items:center;padding:8px 8px 8px 16px;border-radius:99px;background:color-mix(in srgb,var(--base) 96%,transparent);box-shadow:var(--rim),0 8px 20px #0003;z-index:4;opacity:0;transform:translateY(16px);pointer-events:none;transition:opacity .2s,transform .2s}
+#act.show{opacity:1;transform:none;pointer-events:auto}#st{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#act button{border:0;border-radius:99px;padding:10px 16px;font:inherit;background:var(--tile);color:inherit}#act #end{background:#d9483b;color:#fff}#act #end:disabled{opacity:.35}
+button:active{transform:scale(.95)}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="sky"></div>
+<header id="hd"><h1 id="title">Processes</h1><p id="sub">Cholche emon sob app ar process</p></header>
+<section id="proc"><div class="two"><div class="card"><small>CPU</small><div class="big" id="hc">0%</div></div><div class="card"><small>Memory</small><div class="big" id="hm">0%</div></div></div>
+<input id="q" placeholder="Process khujo..."><div class="seg"><button data-g="app" class="on">Apps <em id="ca">0</em></button><button data-g="sys">System <em id="cs">0</em></button></div>
+<div class="card"><div class="row head"><span data-s="name">Name</span><span data-s="cpu">CPU</span><span data-s="rss">Memory</span></div><div id="list">Loading...</div></div></section>
+<section id="perf" hidden>
+<div class="card"><h2>CPU <span id="cv"></span></h2><canvas id="cc" width="600" height="180"></canvas><div class="cores" id="cores"></div></div>
+<div class="card"><h2>Memory <span id="mv"></span></h2><canvas id="mc" width="600" height="180"></canvas><small id="mi"></small></div>
+<div class="card"><h2>Network <span id="nv"></span></h2><canvas id="nc" width="600" height="180"></canvas></div>
+<div id="other"></div></section>
+<section id="start" hidden><div class="two"><div class="card"><small>Enabled</small><div class="big" id="son">–</div></div><div class="card"><small>Disabled</small><div class="big" id="soff">–</div></div></div>
+<p class="note">Off korle app-er boot receiver disable hoy. Kichu app-er notification, alarm ba widget boot-er por kaj nao korte pare.</p><div class="card" id="slist">Loading...</div></section>
+<section id="det" hidden><div class="card"><dl id="dl"><dt>Info</dt><dd>Processes tab e ekta process select koro</dd></dl></div></section>
+<div id="act"><span id="st"></span><button id="info">Details</button><button id="end" disabled>End task</button></div>
+<nav class="dock"><div class="tabs"><div id="ind"></div><button data-t="proc" class=on><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Processes</button><button data-t="perf"><svg viewBox="0 0 24 24"><path d="M3 13h4l3-8 4 15 3-7h4"/></svg>Performance</button><button data-t="start"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></svg>Startup</button><button data-t="det"><svg viewBox="0 0 24 24"><path d="M12 11v6M12 7.5h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18"/></svg>Details</button></div></nav>
+<script>
+if(typeof ksu!=='undefined')for(const f of ['insets','colors']){const l=document.createElement('link');l.rel='stylesheet';l.href='https://mui.kernelsu.org/internal/'+f+'.css';document.head.appendChild(l)}
+
+const $=i=>document.getElementById(i),DIR='/data/adb/modules/wintaskmgr';
+let n=0;
+function exec(c){return new Promise((res,rej)=>{if(!window.ksu)return rej(Error('KernelSU WebUI er vitore open koro'));const cb='cb'+(++n);window[cb]=(code,out,err)=>{delete window[cb];res({code,out,err})};ksu.exec(c,'{}',cb)})}
+function run(c){if(!window.ksu||!ksu.spawn)return exec(c);return new Promise((res,rej)=>{const cb='sp'+(++n),out=[],done=()=>{clearTimeout(to);delete window[cb]},to=setTimeout(()=>{done();rej(Error('Timeout'))},15000);
+const h={};window[cb]={stdout:{emit:(e,d)=>e=='data'&&out.push(d)},stderr:{emit(){}},emit:(e,v)=>{if(e=='exit'){done();res({code:v,out:out.join('').split('\x01').join('\n'),err:''})}else if(e=='error'){done();rej(Error('spawn failed'))}}};
+ksu.spawn('sh',JSON.stringify(['-c',"'"+("{ "+c+"; } | tr '\\n' '\\001'").replace(/'/g,"'\\''")+"'"]),'{}',cb)})}
+let prev=null,procs=[],sel=null,sort='cpu';const H={c:[],m:[],n:[]};
+function parse(t){const s={};let k;for(const l of t.split('\n')){if(l[0]=='@'){k=l.slice(1).trim();s[k]=[]}else if(k&&l.trim())s[k].push(l)}return s}
+const fmt=kb=>kb>=1048576?(kb/1048576).toFixed(1)+' GB':(kb/1024).toFixed(1)+' MB';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function graph(id,a,max){const c=$(id),x=c.getContext('2d');x.clearRect(0,0,600,180);x.beginPath();a.forEach((v,i)=>x.lineTo(600-(a.length-1-i)*10,180-v/max*175));const col=getComputedStyle(document.body).getPropertyValue('--acc').trim();x.strokeStyle=col;x.lineWidth=3;x.stroke();x.lineTo(600,180);x.lineTo(600-(a.length-1)*10,180);x.globalAlpha=.18;x.fillStyle=col;x.fill();x.globalAlpha=1}
+const push=(a,v)=>{a.push(v);if(a.length>61)a.shift()};
+function update(t){
+const s=parse(t),now=Date.now(),cpu={};
+for(const l of s.CPU){const p=l.trim().split(/\s+/),v=p.slice(1,9).map(Number);cpu[p[0]]={t:v.reduce((a,b)=>a+b,0),i:v[3]+v[4]}}
+const use=k=>{const a=prev&&prev.cpu[k],b=cpu[k];if(!a||!b||b.t<=a.t)return 0;return Math.max(0,Math.min(100,100*(1-(b.i-a.i)/(b.t-a.t))))};
+const ticks={};for(const l of s.STAT||[]){const e=l.lastIndexOf(')'),f=l.slice(e+2).split(' ');ticks[parseInt(l)]={v:+f[11]+ +f[12],start:f[19],state:f[0],ppid:f[1],threads:f[17]}}
+const dt=prev?cpu.cpu.t-prev.cpu.cpu.t:0;
+procs=(s.PS||[]).slice(1).map(l=>{const p=l.trim().split(/\s+/),pid=+p[0],a=ticks[pid]||{},b=prev&&prev.ticks[pid];return{pid,user:p[1],rss:+p[2]||0,name:p.slice(3).join(' '),...a,cpu:b&&b.start==a.start&&dt>0?Math.max(0,100*(a.v-b.v)/dt):0}}).filter(p=>p.rss>0);
+const m={};for(const l of s.MEM){const p=l.split(/:?\s+/);m[p[0]]=+p[1]}
+const used=m.MemTotal-m.MemAvailable,mp=100*used/m.MemTotal,tot=use('cpu');
+let rx=0,tx=0;for(const l of s.NET||[]){const [i,r]=l.split(':');if(r&&/^\s*(wlan|rmnet|ccmni)/.test(i)){const f=r.trim().split(/\s+/);rx+=+f[0];tx+=+f[8]}}
+const cl={};for(const k in cpu)cl[k]=use(k);const sec=prev?(now-prev.now)/1000:0,down=sec?Math.max(0,rx-prev.rx)/1024/sec:0,up=sec?Math.max(0,tx-prev.tx)/1024/sec:0;
+{const n=new Map();procs.forEach(p=>{const k=p.pid+'_'+p.start,o=sm.get(k);if(o!=null)p.cpu=o*.6+p.cpu*.4;n.set(k,p.cpu)});sm=n}prev={cpu,ticks,now,rx,tx};
+push(H.c,tot);push(H.m,mp);push(H.n,down+up);
+$('hc').textContent=$('cv').textContent=tot.toFixed(0)+'%';$('hm').textContent=mp.toFixed(0)+'%';
+$('mv').textContent=fmt(used)+' / '+fmt(m.MemTotal);
+$('mi').textContent='Available: '+fmt(m.MemAvailable)+' | Swap used: '+fmt(m.SwapTotal-m.SwapFree);
+$('nv').textContent='↓'+down.toFixed(0)+' ↑'+up.toFixed(0)+' KB/s';
+$('cores').innerHTML=(s.FREQ||[]).map(l=>{const [i,f]=l.split(' ');return`<div>CPU${+i}: ${(cl['cpu'+ +i]||0).toFixed(0)}%<br>${+f?(f/1000).toFixed(0)+' MHz':'--'}</div>`}).join('');
+graph('cc',H.c,100);graph('mc',H.m,100);graph('nc',H.n,Math.max(10,...H.n));
+const [cap,temp,stat]=((s.BAT||[])[0]||'||').split('|'),upt=parseFloat(s.UP[0]),d=((s.DISK||[])[0]||'').trim().split(/\s+/);
+$('other').innerHTML=[['Battery',(cap||'--')+'%'],['Temp',temp?(temp/10).toFixed(1)+'°C':'--'],['Storage used',d[2]?fmt(+d[2]):'--'],['Uptime',Math.floor(upt/3600)+'h '+Math.floor(upt%3600/60)+'m'],['Status',stat||'--'],['Processes',procs.length]].map(r=>`<div class="tile"><small>${r[0]}</small>${esc(r[1])}</div>`).join('');
+render()}
+const rows=new Map();let order=[],lastSort=0,lastKey='',seg='app',user3=null,sm=new Map();
+const set=(n,t)=>{if(n.textContent!==t)n.textContent=t};
+function render(force){
+const q=$('q').value.toLowerCase(),isU=p=>user3?user3.has(p.name.split(':')[0]):isApp(p);
+$('ca').textContent=procs.filter(isU).length;$('cs').textContent=procs.filter(p=>!isU(p)).length;
+const list=procs.filter(p=>(seg=='app')==isU(p)&&p.name.toLowerCase().includes(q));
+const key=seg+'|'+sort+'|'+q,now=Date.now(),ids=new Set(list.map(p=>p.pid));
+const cmp=(x,y)=>sort=='name'?x.name.localeCompare(y.name):(y[sort]-x[sort])||y.rss-x.rss;
+if(force||key!=lastKey||now-lastSort>6000){order=[...list].sort(cmp).map(p=>p.pid);lastSort=now;lastKey=key}
+else{order=order.filter(i=>ids.has(i));const h=new Set(order);list.filter(p=>!h.has(p.pid)).sort(cmp).forEach(p=>order.push(p.pid))}
+const by=new Map(list.map(p=>[p.pid,p])),box=$('list');
+if(!box.firstElementChild)box.textContent='';
+for(const [pid,el] of rows)if(!by.has(pid)){el.remove();rows.delete(pid)}
+order.forEach((pid,i)=>{const p=by.get(pid);let el=rows.get(pid);
+if(!el){el=document.createElement('div');el.dataset.p=pid;el.innerHTML='<span></span><span></span><span></span>';rows.set(pid,el)}
+const c=el.children,cl='row'+(sel&&sel.pid==pid?' sel':'');if(el.className!==cl)el.className=cl;
+set(c[0],p.name+'  #'+p.pid);set(c[1],p.cpu.toFixed(1)+'%');set(c[2],fmt(p.rss));
+if(box.children[i]!==el)box.insertBefore(el,box.children[i]||null)});
+if(sel){const c=procs.find(p=>p.pid==sel.pid&&p.start==sel.start);sel=c||null}
+if(sel)$('dl').innerHTML=[['Name',sel.name],['PID',sel.pid],['Parent PID',sel.ppid],['User',sel.user],['State',sel.state],['Threads',sel.threads],['CPU',sel.cpu.toFixed(1)+'%'],['Memory',fmt(sel.rss)]].map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
+else $('dl').innerHTML='<dt>Info</dt><dd>Processes tab e ekta process select koro</dd>';
+$('st').textContent=sel?sel.name:'';$('act').classList.toggle('show',!!sel&&(tab=='proc'||tab=='det'));
+$('end').disabled=!sel||!isApp(sel)&&!canKill(sel)}
+exec('pm list packages -3').then(r=>{const t=new Set(r.out.split('\n').map(l=>l.replace('package:','').trim()).filter(Boolean));if(t.size)user3=t}).catch(()=>{});
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{seg=b.dataset.g;document.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x==b));render(true)});
+const isApp=p=>/^u\d+_a\d+$/.test(p.user)&&/^[A-Za-z]\w*(\.\w+)+(:[\w.]+)?$/.test(p.name)&&!/^(com\.android\.(systemui|phone)|me\.weishu\.kernelsu)/.test(p.name);
+const canKill=p=>p.user=='shell';
+$('proc').onclick=e=>{const r=e.target.closest('[data-p]');if(r){sel=procs.find(p=>p.pid==r.dataset.p);render()}};
+$('end').onclick=async()=>{const p=sel;if(!p||!confirm('End task: '+p.name+' ?'))return;
+const uid=p.user.match(/^u(\d+)_/);
+const r=await exec(isApp(p)?`am force-stop --user ${uid[1]} ${p.name.split(':')[0]}`:`kill ${p.pid|0}`);
+if(r.code)alert('Failed: '+r.err);sel=null;render()};
+$('q').oninput=render;
+document.querySelectorAll('[data-s]').forEach(e=>e.onclick=()=>{sort=e.dataset.s;render()});
+const TABS=['proc','perf','start','det'],TITLE={proc:['Processes','Cholche emon sob app ar process'],perf:['Performance','Live CPU, memory, network'],start:['Startup apps','Boot howar por nije chalu hoy'],det:['Details','Select kora process']};
+let tab='proc';
+function go(t){const i=TABS.indexOf(t),dir=i>TABS.indexOf(tab)?1:-1;if(t==tab)return;tab=t;
+$('ind').style.transform=`translateX(${i*100}%)`;
+document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x.dataset.t==t));
+for(const k of TABS)$(k).hidden=k!=t;
+$('title').textContent=TITLE[t][0];$('sub').textContent=TITLE[t][1];
+for(const el of [$(t),$('hd')])el.animate([{opacity:0,transform:`translateX(${dir*28}px)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});
+scrollTo(0,0);render();if(t=='start')loadStart()}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>go(b.dataset.t));
+$('info').onclick=()=>go('det');
+
+// Startup apps: third-party BOOT_COMPLETED receivers. Disabled ones are remembered in LIST.
+const LIST='/data/adb/wintaskmgr_disabled.txt',OK=/^[\w.]+\/[\w.$]+$/;
+let apps=[],busy=false;
+const q1=a=>`cmd package query-receivers --brief --user 0 -a android.intent.action.${a}`;
+async function loadStart(){if(busy)return;busy=true;try{
+const r=await run(`echo @U; pm list packages -3 --user 0; echo @Q; ${q1('BOOT_COMPLETED')}; ${q1('LOCKED_BOOT_COMPLETED')}; echo @D; cat ${LIST} 2>/dev/null; echo @E`);
+const s=parse(r.out);if(!s.U)throw Error(r.err||'No data');
+const user=new Set(s.U.map(l=>l.replace('package:','').trim())),off=new Set((s.D||[]).map(l=>l.trim()).filter(c=>OK.test(c)));
+const all=new Set([...(s.Q||[]).map(l=>l.trim()).filter(c=>OK.test(c)),...off]),m=new Map();
+for(const c of all){const p=c.split('/')[0];if(!user.has(p))continue;const a=m.get(p)||{pkg:p,comps:[],off:0};a.comps.push(c);if(off.has(c))a.off++;m.set(p,a)}
+apps=[...m.values()];
+let info=[];try{info=JSON.parse(ksu.getPackagesInfo(JSON.stringify(apps.map(a=>a.pkg))))}catch(e){}
+apps.forEach(a=>a.label=(info.find(i=>i.packageName==a.pkg)||{}).appLabel||a.pkg.split('.').pop());
+apps.sort((a,b)=>a.label.localeCompare(b.label));drawStart()}
+catch(e){$('slist').textContent=e.message}finally{busy=false}}
+function drawStart(){$('son').textContent=apps.filter(a=>a.off<a.comps.length).length;$('soff').textContent=apps.filter(a=>a.off==a.comps.length).length;
+$('slist').innerHTML=apps.map((a,i)=>`<div class="app"><img src="ksu://icon/${esc(a.pkg)}" loading="lazy" onerror="this.style.visibility='hidden'"><div><b>${esc(a.label)}</b><small>${esc(a.pkg)}</small></div><button class="sw${a.off<a.comps.length?' on':''}" data-i="${i}" aria-label="Startup ${esc(a.label)}"><i></i></button></div>`).join('')||'<p class="empty">Kono startup app nai</p>'}
+$('slist').onclick=async e=>{const b=e.target.closest('.sw');if(!b||busy)return;busy=true;
+const a=apps[b.dataset.i],enable=!b.classList.contains('on');b.classList.toggle('on',enable);
+try{const cmd=a.comps.map(c=>{const x=`'${c}'`;return enable?`pm enable --user 0 ${x} >/dev/null && { grep -vxF ${x} ${LIST} > ${LIST}.tmp; mv ${LIST}.tmp ${LIST}; }`
+:`pm disable --user 0 ${x} >/dev/null && { grep -qxF ${x} ${LIST} 2>/dev/null || echo ${x} >> ${LIST}; }`}).join('; ');
+const r=await exec(cmd);if(r.code)alert('Failed: '+r.err)}catch(x){alert(x.message)}
+busy=false;loadStart()};
+async function loop(){try{if(!document.hidden){const r=await run('sh '+DIR+'/collect.sh');if(!r.out)throw Error(r.err||'No data');update(r.out)}}catch(e){$('list').textContent=e.message}setTimeout(loop,2000)}
+loop();
+</script></body></html>
